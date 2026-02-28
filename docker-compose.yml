@@ -1,0 +1,6 @@
+services:
+  cortex:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cortex
