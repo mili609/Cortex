@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cortex - Strategic Content Advisor</title>
+  <style>
+    :root {
+      --bg0: #f4f1e9;
+      --bg1: #e6f0e6;
+      --ink: #182226;
+      --muted: #5d7076;
+      --card: #fffefb;
+      --line: #d7e0d8;
+      --accent: #0b796a;
+      --accent-2: #1b5f94;
+      --accent-strong: #075d52;
+      --warn: #9d641d;
+      --success: #0f695f;
+      --error: #c44;
+      --high-opp: #ff9500;
+      --gap-bg: #fff8e6;
+      --gap-border: #f0d78c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(1200px 700px at -5% -10%, #d8e7da 0%, transparent 58%),
+        radial-gradient(1100px 850px at 105% 110%, #efe1cc 0%, transparent 62%),
+        linear-gradient(145deg, var(--bg0), var(--bg1));
+      min-height: 100vh;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 360px 1fr 320px;
+      gap: 14px;
+      padding: 16px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--card) 93%, white);
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(18, 38, 34, 0.06);
+    }
+    h1 { margin: 0 0 10px; font-size: 20px; letter-spacing: 0.2px; }
+    h2 { margin: 12px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+    input, textarea, select, button {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .stack { display: grid; gap: 8px; }
+    .row { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    button {
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #f2fffc;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    button:hover:not(:disabled) { background: var(--accent-strong); }
+    button:disabled {
+      background: #c5d5cb;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    .secondary {
+      background: var(--accent-2);
+    }
+    .secondary:hover:not(:disabled) { background: #144873; }
+    .secondary:disabled { background: #a8b8c8; }
+    .ghost {
+      background: #eef7f5;
+      color: var(--accent-strong);
+      border: 1px solid #c9e1db;
+    }
+    .muted { font-size: 12px; color: var(--muted); }
+    .warn { color: var(--warn); font-size: 12px; }
+    .error { color: var(--error); font-size: 12px; }
+    .success { color: var(--success); font-size: 12px; font-weight: 600; }
+    
+    /* State indicators */
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    .state-idle { background: #e8e8e8; color: #666; }
+    .state-loading { background: #e6f3ff; color: #1b5f94; }
+    .state-profile-loaded { background: #e6f7eb; color: #0f695f; }
+    .state-results-ready { background: #e6fff0; color: #075d52; }
+    
+    /* Loading spinner */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Button loading state */
+    button.loading {
+      color: transparent;
+    }
+    button.loading::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      top: 50%;
+      left: 50%;
+      margin-left: -8px;
+      margin-top: -8px;
+      border: 2px solid transparent;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #fff;
+      font-size: 12px;
+    }
+    .stat b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat.highlight {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, #f0faf8, #fff);
+    }
+    
+    /* Content Gap Section */
+    .content-gaps {
+      background: var(--gap-bg);
+      border: 1px solid var(--gap-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .content-gaps h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #8a6d2f;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .content-gaps h3::before {
+      content: "⚡";
+      font-size: 14px;
+    }
+    .gap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #fff;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      border: 1px solid #f0e6c8;
+    }
+    .gap-item:last-child { margin-bottom: 0; }
+    .gap-theme { font-weight: 600; font-size: 12px; }
+    .gap-meta { font-size: 11px; color: var(--muted); }
+    .gap-score {
+      background: linear-gradient(135deg, #ff9500, #ff7b00);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+    
+    /* Recommendation Cards */
+    .rec-list { display: grid; gap: 12px; }
+    .rec-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 14px;
+      transition: all 0.2s ease;
+    }
+    .rec-card:hover {
+      border-color: #b3cdc0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .rec-card.high-opportunity {
+      border-color: var(--high-opp);
+      background: linear-gradient(135deg, #fffaf0, #fff);
+    }
+    .rec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .rec-topic {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.3;
+      flex: 1;
+    }
+    .rec-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 60px;
+    }
+    .score-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+    }
+    .score-high { background: linear-gradient(135deg, #0f9d58, #0b796a); }
+    .score-medium { background: linear-gradient(135deg, #1b5f94, #2a7bc0); }
+    .score-low { background: linear-gradient(135deg, #8a8a8a, #6a6a6a); }
+    .score-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+    .high-opp-badge {
+      background: linear-gradient(135deg, #ff9500, #ff7b00);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+    .rec-reason {
+      font-size: 12px;
+      color: #4a5a60;
+      line-height: 1.5;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: #f8faf9;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .rec-signals {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .signal-tag {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: #f0f5f3;
+      color: #5a6a70;
+      border: 1px solid #e0e8e4;
+    }
+    .signal-tag.high { background: #e6f7eb; color: #0f695f; border-color: #c8e6d8; }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+    .empty-state-text { font-size: 14px; }
+    
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #fff;
+      display: grid;
+      gap: 4px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .history-item:hover { border-color: #b3cdc0; }
+    
+    details {
+      border: 1px dashed #c5d5cb;
+      border-radius: 10px;
+      padding: 8px;
+      background: #fcfffd;
+    }
+    summary { cursor: pointer; font-weight: 600; color: #31515a; }
+    
+    /* Progress steps */
+    .progress-steps {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .progress-step {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f0f0f0;
+      color: #888;
+      transition: all 0.3s ease;
+    }
+    .progress-step.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .progress-step.completed {
+      background: #e6f7eb;
+      color: var(--success);
+    }
+    .progress-step .step-num {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #ecf0ec;
+      vertical-align: top;
+    }
+    th {
+      background: #f4faf8;
+      color: #35525b;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    
+    @media (max-width: 1120px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="panel">
+      <h1>Cortex Strategic Advisor</h1>
+      <p class="muted">Your personal brand intelligence engine. Analyze your identity, detect content gaps, and discover high-impact topics.</p>
+
+      <!-- Progress Steps -->
+      <div class="progress-steps">
+        <div id="step1" class="progress-step">
+          <span class="step-num">1</span>
+          Fetch Profile
+        </div>
+        <div id="step2" class="progress-step">
+          <span class="step-num">2</span>
+          Analyze Identity
+        </div>
+        <div id="step3" class="progress-step">
+          <span class="step-num">3</span>
+          Get Topics
+        </div>
+      </div>
+
+      <!-- Current State Badge -->
+      <div id="stateBadge" class="state-badge state-idle">
+        <span id="stateIcon"></span>
+        <span id="stateText">Ready to start</span>
+      </div>
+
+      <h2>LinkedIn Connect</h2>
+      <div class="stack">
+        <div>
+          <label for="profileUrl">LinkedIn Profile URL (or handle)</label>
+          <input id="profileUrl" placeholder="https://www.linkedin.com/in/your-handle/">
+        </div>
+        <div class="row">
+          <div>
+            <label for="liEmail">Email (optional)</label>
+            <input id="liEmail" autocomplete="username">
+          </div>
+          <div>
+            <label for="liPassword">Password (optional)</label>
+            <input id="liPassword" type="password" autocomplete="current-password">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="maxPosts">Max Posts to Pull</label>
+            <input id="maxPosts" type="number" min="3" max="30" value="12">
+          </div>
+          <div>
+            <label for="topN">Top Topic Suggestions</label>
+            <input id="topN" type="number" min="1" max="10" value="5">
+          </div>
+        </div>
+        <div class="row">
+          <label><input id="forceReauth" type="checkbox"> Force re-login</label>
+          <label><input id="headlessMode" type="checkbox"> Headless browser mode</label>
+        </div>
+        <button id="fetchBtn">1) Fetch LinkedIn Profile</button>
+        <button id="suggestBtn" class="secondary" disabled>2) Suggest New Post Topics</button>
+      </div>
+
+      <details>
+        <summary>Advanced Live Trend Settings</summary>
+        <div class="stack" style="margin-top:8px;">
+          <div>
+            <label for="liveQuery">Trend Query Override (optional)</label>
+            <input id="liveQuery" placeholder="Leave blank to auto-derive from headline">
+          </div>
+          <div class="row">
+            <div>
+              <label for="maxLive">Max Live Items</label>
+              <input id="maxLive" type="number" min="5" max="400" value="120">
+            </div>
+            <div>
+              <label for="maxPer">Max Per Source</label>
+              <input id="maxPer" type="number" min="5" max="200" value="60">
+            </div>
+          </div>
+          <div>
+            <label for="rssFeeds">RSS Feeds (one per line)</label>
+            <textarea id="rssFeeds"></textarea>
+          </div>
+          <div class="row">
+            <label><input id="enableNews" type="checkbox"> Enable NewsAPI</label>
+            <label><input id="enableHn" type="checkbox"> Enable Hacker News</label>
+          </div>
+          <div class="row">
+            <div>
+              <label for="newsKey">NewsAPI Key (optional)</label>
+              <input id="newsKey" placeholder="or use NEWSAPI_KEY env var">
+            </div>
+            <div>
+              <label for="hnQuery">Hacker News Query</label>
+              <input id="hnQuery" value="research breakthroughs">
+            </div>
+          </div>
+        </div>
+      </details>
+      <p id="status" class="muted"></p>
+      <p id="warnings" class="warn"></p>
+    </section>
+
+    <section class="panel">
+      <h1>Strategic Insights</h1>
+      
+      <!-- Profile Summary -->
+      <div id="linkedinSummary" class="stat-grid"></div>
+      
+      <!-- Content Gaps Section -->
+      <div id="contentGapsSection" class="content-gaps" style="display: none;">
+        <h3>Detected Content Gaps</h3>
+        <p class="muted" style="margin: 0 0 10px; font-size: 11px;">High-momentum themes with low coverage in your past posts — strategic opportunities.</p>
+        <div id="contentGapsList"></div>
+      </div>
+      
+      <h2>Topic Recommendations</h2>
+      <div id="recommendations" class="rec-list">
+        <div class="empty-state">
+          <div class="empty-state-icon">🎯</div>
+          <div class="empty-state-text">Fetch your LinkedIn profile to get personalized topic recommendations</div>
+        </div>
+      </div>
+
+      <h2>Compare Runs</h2>
+      <div class="row">
+        <div>
+          <label for="baselineRun">Baseline Run</label>
+          <select id="baselineRun"></select>
+        </div>
+        <div style="display:flex;align-items:end;">
+          <button id="compareBtn" class="ghost">Compare</button>
+        </div>
+      </div>
+      <div id="comparison" class="stack"></div>
+    </section>
+
+    <section class="panel">
+      <h1>Run History</h1>
+      <p class="muted">Click a run to inspect it.</p>
+      <div id="history" class="stack"></div>
+    </section>
+  </div>
+
+  <script>
+    // Application State
+    const AppState = {
+      IDLE: 'idle',
+      FETCHING_PROFILE: 'fetching_profile',
+      ANALYZING_PROFILE: 'analyzing_profile',
+      PROFILE_LOADED: 'profile_loaded',
+      GENERATING_RECOMMENDATIONS: 'generating_recommendations',
+      RESULTS_READY: 'results_ready'
+    };
+
+    const state = {
+      current: AppState.IDLE,
+      currentRunId: null,
+      linkedinProfile: null,
+      profileAnalysis: null,
+      lastRun: null
+    };
+
+    // Utility functions
+    function byId(id) { return document.getElementById(id); }
+    function fmtDate(raw) { try { return new Date(raw).toLocaleString(); } catch { return raw; } }
+    function lines(text) { return text.split(/\r?\n/).map(v => v.trim()).filter(Boolean); }
+    function pct(val) { return Math.round((val || 0) * 100) + '%'; }
+
+    async function getJson(url) {
+      const res = await fetch(url);
+      return await res.json();
+    }
+    
+    async function postJson(url, payload) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    }
+
+    // State Management
+    function setState(newState, message) {
+      state.current = newState;
+      updateUIForState(newState, message);
+    }
+
+    function updateUIForState(appState, message) {
+      const badge = byId('stateBadge');
+      const stateIcon = byId('stateIcon');
+      const stateText = byId('stateText');
+      const fetchBtn = byId('fetchBtn');
+      const suggestBtn = byId('suggestBtn');
+      const step1 = byId('step1');
+      const step2 = byId('step2');
+      const step3 = byId('step3');
+
+      // Reset all steps
+      [step1, step2, step3].forEach(s => s.classList.remove('active', 'completed'));
+
+      // Remove all state classes
+      badge.classList.remove('state-idle', 'state-loading', 'state-profile-loaded', 'state-results-ready');
+
+      switch (appState) {
+        case AppState.IDLE:
+          badge.classList.add('state-idle');
+          stateIcon.innerHTML = '';
+          stateText.textContent = message || 'Ready to start';
+          fetchBtn.disabled = false;
+          fetchBtn.classList.remove('loading');
+          suggestBtn.disabled = true;
+          suggestBtn.classList.remove('loading');
+          break;
+
+        case AppState.FETCHING_PROFILE:
+          badge.classList.add('state-loading');
+          stateIcon.innerHTML = '<div class="spinner"></div>';
+          stateText.textContent = message || 'Fetching LinkedIn profile...';
+          fetchBtn.disabled = true;
+          fetchBtn.classList.add('loading');
+          suggestBtn.disabled = true;
+          step1.classList.add('active');
+          break;
+
+        case AppState.ANALYZING_PROFILE:
+          badge.classList.add('state-loading');
+          stateIcon.innerHTML = '<div class="spinner"></div>';
+          stateText.textContent = message || 'Analyzing professional identity...';
+          fetchBtn.disabled = true;
+          suggestBtn.disabled = true;
+          step1.classList.add('completed');
+          step2.classList.add('active');
+          break;
+
+        case AppState.PROFILE_LOADED:
+          badge.classList.add('state-profile-loaded');
+          stateIcon.innerHTML = '✓';
+          stateText.textContent = message || 'Profile analyzed — ready for topic suggestions';
+          fetchBtn.disabled = false;
+          fetchBtn.classList.remove('loading');
+          suggestBtn.disabled = false;
+          suggestBtn.classList.remove('loading');
+          step1.classList.add('completed');
+          step2.classList.add('completed');
+          break;
+
+        case AppState.GENERATING_RECOMMENDATIONS:
+          badge.classList.add('state-loading');
+          stateIcon.innerHTML = '<div class="spinner"></div>';
+          stateText.textContent = message || 'Analyzing ecosystem momentum...';
+          fetchBtn.disabled = true;
+          suggestBtn.disabled = true;
+          suggestBtn.classList.add('loading');
+          step1.classList.add('completed');
+          step2.classList.add('completed');
+          step3.classList.add('active');
+          break;
+
+        case AppState.RESULTS_READY:
+          badge.classList.add('state-results-ready');
+          stateIcon.innerHTML = '★';
+          stateText.textContent = message || 'Strategic recommendations ready';
+          fetchBtn.disabled = false;
+          fetchBtn.classList.remove('loading');
+          suggestBtn.disabled = false;
+          suggestBtn.classList.remove('loading');
+          step1.classList.add('completed');
+          step2.classList.add('completed');
+          step3.classList.add('completed');
+          break;
+      }
+    }
+
+    function setStatus(text) { byId("status").textContent = text || ""; }
+    function setWarnings(text) { byId("warnings").textContent = text || ""; }
+
+    // Render Profile Summary
+    function renderProfileSummary(profile, expertise) {
+      const exp = expertise || {};
+      const cards = [
+        ["LinkedIn Headline", (profile && profile.headline) || "Not fetched", false],
+        ["Posts Analyzed", String((profile && profile.posts_count) || (profile && (profile.posts || []).length) || 0), false],
+        ["Primary Expertise", exp.primary_expertise || "Pending analysis", true],
+        ["Secondary Focus", (exp.secondary_focus || []).join(", ") || "N/A", false],
+        ["Target Audience", exp.audience_type || "N/A", false],
+        ["Content Style", exp.content_style_pattern || "N/A", false],
+      ];
+      byId("linkedinSummary").innerHTML = cards
+        .map(([k, v, highlight]) => `<div class="stat${highlight ? ' highlight' : ''}"><b>${k}</b>${v}</div>`)
+        .join("");
+    }
+
+    // Render Content Gaps
+    function renderContentGaps(gaps) {
+      const section = byId('contentGapsSection');
+      const list = byId('contentGapsList');
+      
+      if (!gaps || gaps.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = 'block';
+      list.innerHTML = gaps.map(gap => `
+        <div class="gap-item">
+          <div>
+            <div class="gap-theme">${gap.theme}</div>
+            <div class="gap-meta">
+              Momentum: ${pct(gap.momentum)} · Coverage: ${pct(gap.coverage_in_posts)}
+            </div>
+          </div>
+          <div class="gap-score">${pct(gap.opportunity_score)} Opportunity</div>
+        </div>
+      `).join('');
+    }
+
+    // Render Recommendations
+    function renderRecommendations(run) {
+      state.currentRunId = run.id || state.currentRunId;
+      state.lastRun = run;
+      const recommendations = run.recommendations || [];
+      const recEl = byId("recommendations");
+
+      if (recommendations.length === 0) {
+        recEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <div class="empty-state-text">No recommendations generated. Try adjusting your trend sources.</div>
+          </div>
+        `;
+        return;
+      }
+
+      recEl.innerHTML = recommendations.map((item, idx) => {
+        const scorePercent = Math.round((item.score || 0) * 100);
+        const isHighOpp = scorePercent >= 70;
+        const scoreClass = scorePercent >= 70 ? 'score-high' : (scorePercent >= 50 ? 'score-medium' : 'score-low');
+        
+        return `
+          <div class="rec-card${isHighOpp ? ' high-opportunity' : ''}">
+            <div class="rec-header">
+              <div class="rec-topic">${item.topic}</div>
+              <div class="rec-score">
+                <div class="score-circle ${scoreClass}">${scorePercent}%</div>
+                <div class="score-label">Score</div>
+                ${isHighOpp ? '<div class="high-opp-badge">High Opportunity</div>' : ''}
+              </div>
+            </div>
+            <div class="rec-reason">${item.reason}</div>
+            <div class="rec-signals">
+              <span class="signal-tag${item.relevance >= 0.6 ? ' high' : ''}">Relevance: ${pct(item.relevance)}</span>
+              <span class="signal-tag${item.momentum >= 0.6 ? ' high' : ''}">Momentum: ${pct(item.momentum)}</span>
+              <span class="signal-tag${item.novelty >= 0.6 ? ' high' : ''}">Novelty: ${pct(item.novelty)}</span>
+              <span class="signal-tag${item.engagement_potential >= 0.6 ? ' high' : ''}">Engagement: ${pct(item.engagement_potential)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render content gaps
+      renderContentGaps(run.content_gaps);
+
+      // Update profile summary with expertise from run
+      if (run.expertise) {
+        renderProfileSummary(state.linkedinProfile, run.expertise);
+      }
+
+      // Update source metadata
+      const sourceMeta = [];
+      const sourceCounts = run.source_counts || {};
+      if (Object.keys(sourceCounts).length) {
+        sourceMeta.push(`Sources: ${Object.entries(sourceCounts).map(([k,v]) => `${k}=${v}`).join(", ")}`);
+      }
+      if (run.live_query) sourceMeta.push(`Query: ${run.live_query}`);
+      if ((run.errors || []).length) sourceMeta.push(`Warnings: ${(run.errors || []).join(" | ")}`);
+      setWarnings(sourceMeta.join(" | "));
+    }
+
+    // Build live config from form
+    function buildLiveConfig() {
+      const query = byId("liveQuery").value.trim();
+      return {
+        query,
+        rss: {
+          enabled: true,
+          name: "rss",
+          feeds: lines(byId("rssFeeds").value),
+        },
+        newsapi: {
+          enabled: byId("enableNews").checked,
+          name: "newsapi",
+          api_key: byId("newsKey").value.trim(),
+          query,
+          language: "en",
+          sort_by: "publishedAt",
+        },
+        hackernews: {
+          enabled: byId("enableHn").checked,
+          name: "hackernews",
+          query: byId("hnQuery").value.trim() || query,
+        },
+      };
+    }
+
+    // Fetch LinkedIn Profile
+    async function fetchLinkedIn() {
+      setState(AppState.FETCHING_PROFILE);
+      setWarnings("");
+
+      const payload = {
+        profile_url: byId("profileUrl").value.trim(),
+        username: byId("liEmail").value.trim(),
+        password: byId("liPassword").value,
+        max_posts: Number(byId("maxPosts").value) || 12,
+        force_reauth: byId("forceReauth").checked,
+        headless: byId("headlessMode").checked,
+      };
+
+      try {
+        const data = await postJson("/api/linkedin/fetch", payload);
+        
+        if (data.error) {
+          setState(AppState.IDLE, 'Error fetching profile');
+          setStatus(data.error);
+          return;
+        }
+
+        state.linkedinProfile = data;
+        
+        // Now analyze the profile
+        setState(AppState.ANALYZING_PROFILE, 'Building intellectual profile...');
+        
+        const analysis = await postJson("/api/analyze-profile", {});
+        
+        if (analysis.error) {
+          setState(AppState.PROFILE_LOADED, 'Profile loaded (analysis pending)');
+          renderProfileSummary(data, null);
+        } else {
+          state.profileAnalysis = analysis;
+          renderProfileSummary(data, analysis.expertise);
+          setState(AppState.PROFILE_LOADED, `Profile analyzed: ${analysis.expertise.primary_expertise}`);
+        }
+
+        const warningText = (data.warnings || []).join(" | ");
+        setWarnings(warningText);
+        setStatus(`LinkedIn fetched at ${fmtDate(data.fetched_at)}.`);
+        
+      } catch (err) {
+        setState(AppState.IDLE, 'Connection error');
+        setStatus(`Error: ${err.message}`);
+      }
+    }
+
+    // Suggest Topics
+    async function suggestTopics() {
+      if (!state.linkedinProfile && !state.profileAnalysis) {
+        setStatus("Please fetch your LinkedIn profile first.");
+        return;
+      }
+
+      setState(AppState.GENERATING_RECOMMENDATIONS, 'Analyzing ecosystem momentum...');
+      setWarnings("");
+
+      const payload = {
+        top_n: Number(byId("topN").value) || 5,
+        live_query: byId("liveQuery").value.trim(),
+        max_live_items: Number(byId("maxLive").value) || 120,
+        max_items_per_connector: Number(byId("maxPer").value) || 60,
+        live_config: buildLiveConfig(),
+      };
+
+      try {
+        const run = await postJson("/api/suggest", payload);
+        
+        if (run.error) {
+          setState(AppState.PROFILE_LOADED, 'Recommendation failed');
+          setStatus(run.error);
+          return;
+        }
+
+        renderRecommendations(run);
+        setState(AppState.RESULTS_READY, `${run.recommendations?.length || 0} strategic topics identified`);
+        setStatus(`Run ${run.id} completed (${fmtDate(run.created_at)}).`);
+        await loadHistory();
+        
+      } catch (err) {
+        setState(AppState.PROFILE_LOADED, 'Connection error');
+        setStatus(`Error: ${err.message}`);
+      }
+    }
+
+    // Load History
+    async function loadHistory() {
+      const payload = await getJson("/api/history");
+      const runs = payload.runs || [];
+      const historyEl = byId("history");
+      const baselineEl = byId("baselineRun");
+      historyEl.innerHTML = "";
+      baselineEl.innerHTML = "";
+
+      for (const run of runs) {
+        const opt = document.createElement("option");
+        opt.value = run.id;
+        opt.textContent = `${fmtDate(run.created_at)} | ${run.source_mode} | ${run.top_score ? pct(run.top_score) : "-"}`;
+        baselineEl.appendChild(opt);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "history-item";
+        card.innerHTML = `
+          <strong>${fmtDate(run.created_at)}</strong>
+          <span class="muted">${run.source_mode} | ${run.discussions_count} discussions</span>
+          <span>${run.top_topic || "No top topic"} ${run.top_score ? `(${pct(run.top_score)})` : ''}</span>
+        `;
+        card.onclick = async () => {
+          const full = await getJson(`/api/history/${run.id}`);
+          if (full.error) {
+            setStatus(full.error);
+            return;
+          }
+          renderRecommendations(full);
+          setState(AppState.RESULTS_READY, `Loaded historical run`);
+          setStatus(`Loaded run ${full.id}`);
+        };
+        historyEl.appendChild(card);
+      }
+    }
+
+    // Compare Runs
+    function renderComparison(data) {
+      const container = byId("comparison");
+      if (data.error) {
+        container.innerHTML = `<div class="warn">${data.error}</div>`;
+        return;
+      }
+      const changed = (data.changed || []).slice(0, 10).map(item => `
+        <tr>
+          <td>${item.topic}</td>
+          <td>${item.left_score != null ? pct(item.left_score) : "-"}</td>
+          <td>${item.right_score != null ? pct(item.right_score) : "-"}</td>
+          <td style="color: ${item.delta > 0 ? 'green' : item.delta < 0 ? 'red' : 'inherit'}">${item.delta != null ? (item.delta > 0 ? '+' : '') + pct(item.delta) : "-"}</td>
+        </tr>
+      `).join("");
+      container.innerHTML = `
+        <div class="stat"><b>Added Topics</b>${(data.added || []).map(x => x.topic).join("<br>") || "None"}</div>
+        <div class="stat"><b>Removed Topics</b>${(data.removed || []).map(x => x.topic).join("<br>") || "None"}</div>
+        <div class="table-wrap" style="margin-top: 8px;">
+          <table>
+            <thead><tr><th>Topic</th><th>Baseline</th><th>Current</th><th>Delta</th></tr></thead>
+            <tbody>${changed || `<tr><td colspan="4">No overlapping topics.</td></tr>`}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function compareRuns() {
+      const leftId = byId("baselineRun").value;
+      const rightId = state.currentRunId;
+      if (!leftId || !rightId) {
+        setStatus("Need a baseline run and a current run.");
+        return;
+      }
+      const data = await getJson(`/api/compare?left_id=${encodeURIComponent(leftId)}&right_id=${encodeURIComponent(rightId)}`);
+      renderComparison(data);
+    }
+
+    // Bootstrap
+    async function bootstrap() {
+      // Load default config
+      const liveDefaults = await getJson("/api/default-live-config");
+      byId("rssFeeds").value = (((liveDefaults || {}).rss || {}).feeds || []).join("\n");
+      if (liveDefaults.query) byId("liveQuery").value = liveDefaults.query;
+
+      // Check for saved profile
+      const profile = await getJson("/api/linkedin/profile");
+      if (profile && profile.headline) {
+        state.linkedinProfile = profile;
+        byId("profileUrl").value = profile.profile_url || "";
+        
+        // Analyze the saved profile
+        try {
+          const analysis = await postJson("/api/analyze-profile", {});
+          if (!analysis.error) {
+            state.profileAnalysis = analysis;
+            renderProfileSummary(profile, analysis.expertise);
+            setState(AppState.PROFILE_LOADED, `Loaded saved profile: ${analysis.expertise.primary_expertise}`);
+          } else {
+            renderProfileSummary(profile, null);
+            setState(AppState.PROFILE_LOADED, 'Saved profile loaded');
+          }
+        } catch {
+          renderProfileSummary(profile, null);
+          setState(AppState.PROFILE_LOADED, 'Saved profile loaded');
+        }
+        
+        setStatus(`Loaded saved LinkedIn profile (${profile.posts_count || (profile.posts || []).length} posts).`);
+      } else {
+        renderProfileSummary(null, null);
+        setState(AppState.IDLE);
+      }
+
+      await loadHistory();
+    }
+
+    // Event Listeners
+    byId("fetchBtn").addEventListener("click", fetchLinkedIn);
+    byId("suggestBtn").addEventListener("click", suggestTopics);
+    byId("compareBtn").addEventListener("click", compareRuns);
+
+    // Initialize
+    bootstrap();
+  </script>
+</body>
+</html>

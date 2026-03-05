@@ -46,7 +46,16 @@ class TopicRecommendation:
 
 
 @dataclass(slots=True)
+class ContentGap:
+    theme: str
+    momentum: float
+    coverage_in_posts: float
+    opportunity_score: float
+
+
+@dataclass(slots=True)
 class CortexResult:
     expertise: ExpertiseProfile
     recommendations: list[TopicRecommendation]
+    content_gaps: list[ContentGap] = field(default_factory=list)
 

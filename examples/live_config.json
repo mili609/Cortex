@@ -1,0 +1,26 @@
+{
+  "query": "translational neuroscience",
+  "rss": {
+    "enabled": true,
+    "name": "science-rss",
+    "feeds": [
+      "https://news.google.com/rss/search?q=translational+neuroscience",
+      "https://www.sciencedaily.com/rss/mind_brain/neuroscience.xml",
+      "https://export.arxiv.org/rss/q-bio.NC"
+    ]
+  },
+  "newsapi": {
+    "enabled": false,
+    "name": "newsapi",
+    "api_key_env": "NEWSAPI_KEY",
+    "query": "translational neuroscience",
+    "language": "en",
+    "sort_by": "publishedAt"
+  },
+  "hackernews": {
+    "enabled": false,
+    "name": "hackernews",
+    "query": "brain computer interface"
+  }
+}
+
