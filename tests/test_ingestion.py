@@ -3,7 +3,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from cortex.connectors import parse_feed_entries
+from cortex.connectors import _normalize_discussion_text, parse_feed_entries
 from cortex.history import RunStore, compare_runs
 from cortex.ingestion import TrendIngestionService
 from cortex.models import DiscussionItem
@@ -57,6 +57,18 @@ class IngestionTests(unittest.TestCase):
         self.assertEqual(atom_entries[0].title, "X")
         self.assertIsNotNone(rss_entries[0].published_at.tzinfo)
         self.assertIsNotNone(atom_entries[0].published_at.tzinfo)
+
+    def test_normalize_discussion_text_strips_html_and_feed_noise(self) -> None:
+        raw = "Neuroscience - Science News <a href='https://news.google.com/rss/articles/ABC'>link</a> &nbsp; font color"
+        cleaned = _normalize_discussion_text(raw)
+
+        self.assertIn("Neuroscience", cleaned)
+        self.assertIn("Science", cleaned)
+        self.assertNotIn("<a", cleaned)
+        self.assertNotIn("http", cleaned)
+        self.assertNotIn("nbsp", cleaned.lower())
+        self.assertNotIn("font", cleaned.lower())
+        self.assertNotIn("color", cleaned.lower())
 
 
 class HistoryTests(unittest.TestCase):

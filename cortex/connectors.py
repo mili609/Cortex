@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import html
 import json
+import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -40,7 +42,9 @@ class RSSConnector:
             feed_text = _http_get_text(url)
             entries = parse_feed_entries(feed_text)
             for entry in entries:
-                merged_text = " ".join(part for part in [entry.title, entry.summary] if part).strip()
+                merged_text = _normalize_discussion_text(
+                    " ".join(part for part in [entry.title, entry.summary] if part).strip()
+                )
                 if not merged_text:
                     continue
                 if query_terms and not any(term in merged_text.lower() for term in query_terms):
@@ -209,4 +213,14 @@ def _xml_text(node: ET.Element | None) -> str:
     if node is None or node.text is None:
         return ""
     return " ".join(node.text.split())
+
+
+def _normalize_discussion_text(text: str) -> str:
+    normalized = html.unescape(text)
+    normalized = re.sub(r"<[^>]+>", " ", normalized)
+    normalized = re.sub(r"https?://\S+", " ", normalized)
+    normalized = re.sub(r"\b(?:rss/articles|font|color|nbsp|href|google|news)\b", " ", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"[^a-zA-Z0-9 .,:;()\-+/]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    return normalized
 

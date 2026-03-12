@@ -6,7 +6,22 @@
     "feeds": [
       "https://news.google.com/rss/search?q=translational+neuroscience",
       "https://www.sciencedaily.com/rss/mind_brain/neuroscience.xml",
-      "https://export.arxiv.org/rss/q-bio.NC"
+      "https://export.arxiv.org/rss/q-bio.NC",
+      "https://news.google.com/rss/search?q=site:nature.com+science",
+      "https://news.google.com/rss/search?q=site:sciencedaily.com+science",
+      "https://news.google.com/rss/search?q=site:sciencenews.org+science",
+      "https://news.google.com/rss/search?q=site:phys.org+science",
+      "https://news.google.com/rss/search?q=site:livescience.com+science",
+      "https://news.google.com/rss/search?q=site:scitechdaily.com+science",
+      "https://news.google.com/rss/search?q=site:snexplores.org+science",
+      "https://news.google.com/rss/search?q=site:science.org+research",
+      "https://news.google.com/rss/search?q=site:scientificamerican.com+science",
+      "https://news.google.com/rss/search?q=site:newscientist.com+science",
+      "https://news.google.com/rss/search?q=site:discovermagazine.com+science",
+      "https://news.google.com/rss/search?q=site:technologyreview.com+research",
+      "https://news.google.com/rss/search?q=site:eurekalert.org+science",
+      "https://news.google.com/rss/search?q=site:futurity.org+research",
+      "https://news.google.com/rss/search?q=site:sciencealert.com+science"
     ]
   },
   "newsapi": {
